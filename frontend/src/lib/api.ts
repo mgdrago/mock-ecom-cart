@@ -1,6 +1,43 @@
 import { z } from 'zod';
 
-const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000';
+const resolveBaseUrl = (): string => {
+  const envUrl = import.meta.env.VITE_API_BASE_URL?.trim();
+  if (envUrl) {
+    if (typeof window !== 'undefined') {
+      try {
+        const parsed = new URL(envUrl, window.location.origin);
+        const isLocalhost =
+          parsed.hostname === 'localhost' ||
+          parsed.hostname === '127.0.0.1' ||
+          parsed.hostname === '::1';
+
+        if (isLocalhost && window.location.hostname && window.location.hostname !== 'localhost') {
+          parsed.hostname = window.location.hostname;
+        }
+
+        return parsed.origin.replace(/\/$/, '');
+      } catch {
+        // fall through to returning trimmed env value
+      }
+    }
+
+    return envUrl.replace(/\/$/, '');
+  }
+
+  if (import.meta.env.DEV) {
+    return '';
+  }
+
+  if (typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+
+  return '';
+};
+
+const baseUrl = resolveBaseUrl();
+
+const buildUrl = (path: string) => (baseUrl ? `${baseUrl}${path}` : path);
 
 const productSchema = z.object({
   id: z.string(),
@@ -70,26 +107,64 @@ export type OrderSummary = z.infer<typeof orderSchema>;
 
 const mockUserKey = 'mock-ecom-user-id';
 
+const generateUserId = () => {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const array = new Uint32Array(4);
+      crypto.getRandomValues(array);
+      return Array.from(array, (segment) => segment.toString(16).padStart(8, '0')).join('');
+    }
+  } catch {
+    // fall through to time-based fallback
+  }
+
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+};
+
 const ensureUserCookie = () => {
   if (typeof document === 'undefined') return;
-  const existingCookie = document.cookie
-    .split('; ')
-    .find((cookie) => cookie.startsWith('x-user-id='));
-  if (existingCookie) return;
 
-  let userId = window.localStorage.getItem(mockUserKey);
-  if (!userId) {
-    userId = crypto.randomUUID();
-    window.localStorage.setItem(mockUserKey, userId);
+  try {
+    const existingCookie = document.cookie
+      .split(';')
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith('x-user-id='));
+
+    if (existingCookie) return;
+
+    let userId: string | null = null;
+
+    try {
+      userId = window.localStorage?.getItem(mockUserKey) ?? null;
+    } catch {
+      userId = null;
+    }
+
+    if (!userId) {
+      userId = generateUserId();
+
+      try {
+        window.localStorage?.setItem(mockUserKey, userId);
+      } catch {
+        // ignore storage write failures
+      }
+    }
+
+    document.cookie = `x-user-id=${userId}; path=/; max-age=${60 * 60 * 24 * 365}`;
+  } catch {
+    // If everything fails we still allow anonymous requests without the cookie
   }
-  document.cookie = `x-user-id=${userId}; path=/; max-age=${60 * 60 * 24 * 365}`;
 };
 
 type FetchOptions = RequestInit & { signal?: AbortSignal };
 
 const fetcher = async <T>(path: string, options?: FetchOptions, schema?: z.ZodSchema<T>) => {
   ensureUserCookie();
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(buildUrl(path), {
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',

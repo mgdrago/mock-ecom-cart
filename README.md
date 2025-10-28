@@ -159,6 +159,7 @@ cd mock-ecom-cart
 # backend
 cd backend
 cp .env.example .env
+# `CORS_ORIGIN` applies to production; dev mode allows all origins for easy LAN testing
 npm i
 npx prisma migrate dev --name init
 npm run seed
@@ -168,7 +169,16 @@ npm run dev  # server at http://localhost:5000
 cd ../frontend
 cp .env.example .env
 npm i
-npm run dev  # app at http://localhost:5173
+npm run dev  # app at http://localhost:5173 (and your LAN IP for mobile)
+# Vite proxies `/api/*` to the backend, so mobile devices only need port 5173 opened
+
+# To preview on a phone/tablet on the same Wi-Fi:
+# 1. Run `npm run dev` above (Vite binds to 0.0.0.0 via `vite.config.ts`)
+# 2. Find your machine's LAN IP (e.g., `ipconfig` on Windows, `ifconfig` on macOS/Linux)
+# 3. Open `http://<LAN-IP>:5173` in the mobile browser while both devices share the network
+# 4. Allow the firewall prompt so the dev server is reachable
+# 5. If you previously set `VITE_API_BASE_URL`, it now auto-rewrites `localhost` to your current LAN IP
+# 6. Older mobile browsers without `crypto.randomUUID` are now supported; simply refresh after restarting the servers
 ```
 
 ## Testing & Quality

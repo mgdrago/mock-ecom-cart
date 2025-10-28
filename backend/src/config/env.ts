@@ -6,7 +6,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   DATABASE_URL: z.string().min(1),
-  CORS_ORIGIN: z.string().min(1),
+  CORS_ORIGIN: z.string().default('http://localhost:5173'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -30,7 +30,10 @@ const normalizeDatabaseUrl = (url: string) => {
   return url;
 };
 
+const corsOrigins = parsed.data.CORS_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean);
+
 export const env = {
   ...parsed.data,
   DATABASE_URL: normalizeDatabaseUrl(parsed.data.DATABASE_URL),
+  CORS_ORIGINS: corsOrigins.length > 0 ? corsOrigins : ['http://localhost:5173'],
 };

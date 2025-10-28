@@ -15,12 +15,27 @@ import { errorHandler } from './middlewares/errorHandler';
 export const app = express();
 
 app.use(helmet());
-app.use(
-  cors({
-    origin: env.CORS_ORIGIN,
-    credentials: true,
-  }),
-);
+const corsOptions: cors.CorsOptions = {
+  credentials: true,
+};
+
+if (env.NODE_ENV === 'production') {
+  corsOptions.origin = (origin, callback) => {
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (env.CORS_ORIGINS.includes('*') || env.CORS_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  };
+} else {
+  corsOptions.origin = true;
+}
+
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(cookieParser());
 app.use(
