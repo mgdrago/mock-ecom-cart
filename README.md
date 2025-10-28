@@ -208,6 +208,7 @@ Pre-commit hooks (Husky + lint-staged) enforce ESLint + Prettier formatting for 
 
 ## Roadmap
 
+
 1. Persist completed orders and expose `/api/orders` with history per user.
 2. Introduce authentication and profile management.
 3. Integrate payment stubs and address management for richer checkout.
@@ -216,3 +217,8 @@ Pre-commit hooks (Husky + lint-staged) enforce ESLint + Prettier formatting for 
 ## License
 
 Distributed under the MIT License. See `LICENSE` (add if publishing) for details.
+
+## Screen short
+<img width="1355" height="626" alt="home page" src="https://github.com/user-attachments/assets/93826f0b-00c1-4773-abf8-89a95908c765" />
+<img width="1355" height="625" alt="cart page" src="https://github.com/user-attachments/assets/da8a674c-e3c0-4d00-a03c-a01d32f54d6f" />
+<img width="1347" height="633" alt="oder page" src="https://github.com/user-attachments/assets/b416eb09-c524-4bed-bfd8-178ccc5a0d7a" />
