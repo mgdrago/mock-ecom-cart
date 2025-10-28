@@ -1,0 +1,30 @@
+# Node
+node_modules/
+npm-debug.log*
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Build artifacts
+dist/
+coverage/
+.turbo/
+.cache/
+
+# Environment
+.env
+.env.local
+
+# Prisma databases
+backend/prisma/dev.db
+backend/prisma/test.db
+backend/prisma/dev.db-journal
+backend/prisma/test.db-journal
+
+# Logs
+*.log
+
+# IDE
+.DS_Store
+.idea/
+.vscode/

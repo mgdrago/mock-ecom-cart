@@ -1,0 +1,26 @@
+import { PrismaClient } from '@prisma/client';
+import { env } from '../config/env';
+
+declare global {
+  // eslint-disable-next-line no-var
+  var prisma: PrismaClient | undefined;
+}
+
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is undefined. Check your environment configuration.');
+}
+
+export const prisma =
+  global.prisma ??
+  new PrismaClient({
+    datasources: {
+      db: {
+        url: env.DATABASE_URL,
+      },
+    },
+    log: env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
+  });
+
+if (env.NODE_ENV !== 'production') {
+  global.prisma = prisma;
+}
